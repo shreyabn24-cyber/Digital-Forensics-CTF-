@@ -1,0 +1,6 @@
+HINT 3
+
+PNG uses CRC-32 over the four-byte chunk type followed by the chunk data, not
+the length or stored checksum. Once the image is recovered, follow the marked
+survey transect and read each grid location as row then column. A conventional
+5×5 Polybius letter square (with I/J sharing a cell) gives the message.

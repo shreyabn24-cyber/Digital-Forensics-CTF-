@@ -1,32 +1,27 @@
-# Project plan and completion record
+# Room 2 upgrade: implementation and acceptance record
 
-## Scope
+## Design
 
-Deliver a self-contained Room 2 digital forensics challenge in which players identify an unknown binary artifact as a damaged PNG, reason about its chunk layout, restore it, validate the result, and submit the flag visible in the image.
+This upgrade retains the unknown binary and PNG reconstruction concept while adding a CRC32 repair and a single satellite-map clue. The flag is derived from a directed sequence of grid coordinates decoded with a conventional Polybius square. No country or real-world location is required.
 
 ## Components
 
 | Area | Purpose |
 | --- | --- |
-| `src/christctf_room2/` | Deterministic image generation, controlled corruption, reconstruction, validation, and build orchestration |
-| `builder/` | Human-friendly build entry point |
-| `challenge/` | Only player-facing files: the corrupted artifact and neutral challenge brief |
-| `private/` | Ignored generated original, flag configuration, and official solution |
-| `tests/` | Unit and integration coverage for bytes, image, package, and leakage invariants |
-| `scripts/` | Release/package audit helpers |
-| `docs/` | Architecture, build, forensic-method, and Kali guidance |
-| `.github/` | Continuous integration test workflow |
+| `src/christctf_room2/image.py` | Deterministic fictional terrain, map grid, and route anomalies |
+| `src/christctf_room2/corrupt.py` | PNG CRC32 calculation, three controlled defects, reconstruction |
+| `src/christctf_room2/validate.py` | Chunk, checksum, image, and visual clue validation |
+| `src/christctf_room2/build.py` | External private config/output, player archive, manifest, and SHA-256 |
+| `challenge/` | Player brief, evidence, and tiered hints only |
+| `docs/` | Architecture, forensics, CyberChef, Kali, cross-platform, and release guidance |
+| `tests/` | Synthetic-code tests for exact byte changes, reproducibility, reconstruction, and separation |
 
-## Build and acceptance checks
+## Security boundary
 
-The one-command build generates a deterministic 900 × 200 PNG from a configured flag, validates it, corrupts precisely the signature and IHDR type, verifies that restoring those bytes recreates the original, writes private solution material, and creates a ZIP allowlisted to the two player files.
+The current upgrade's config, original image, active flag, and answer key live outside this checkout; the builder enforces that boundary. The release archive is an explicit allowlist; ignore patterns are not considered access control. An earlier public draft revision included the first-generation banner evidence and a synthetic test flag. This upgrade replaces the active artifact and rotates the solution, but does not erase published Git/PR history; see `docs/release.md` before using this repository for a live event.
 
-Acceptance tests check PNG structure and CRCs, exact changed-byte offsets, byte preservation, valid reconstruction, pixel-level flag rendering, repeatability, archive contents, metadata/strings leakage, and separation of private files from the player package.
+## Acceptance
 
-## Difficulty decisions
+The build validates the source PNG, applies only the 8 signature, 4 IHDR-type, and 4 IHDR-CRC byte changes, reconstructs the source exactly, checks every chunk CRC and visual site, and packages only five player files. Tests use an unrelated synthetic route and flag suffix.
 
-The baseline has exactly two defects and no undocumented values. Participants can infer PNG structure from the file signature/chunk specification, verify the IHDR CRC, and independently validate the repair. Additional corruption and side-channel mechanics are intentionally excluded; they would undermine the concise, reproducible solve path.
-
-## Completion
-
-The source, player brief, build pipeline, tests, and technical documentation are maintained together. Generated private artifacts and the release ZIP are local build outputs and are excluded from version control.
+The manual cold-player check uses only the ZIP, local file/hex/PNG tools, and image viewer; CyberChef is documented as optional.

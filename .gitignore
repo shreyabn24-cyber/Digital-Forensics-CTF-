@@ -6,9 +6,8 @@ __pycache__/
 .venv/
 build/
 
-# Generated private source evidence, flag, and answer key
-/private/*
-!/private/.gitkeep
+# Private inputs and generated solutions must be kept outside this repository.
+/private/
 
 # Generated distributions and build outputs
 /dist/

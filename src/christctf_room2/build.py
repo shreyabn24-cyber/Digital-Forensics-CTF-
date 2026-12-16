@@ -1,195 +1,350 @@
-"""End-to-end build controller for the player package and private solution."""
+"""Reproducible challenge build with private inputs and outputs kept outside Git."""
 
 import argparse
+import hashlib
+import json
 import os
 from pathlib import Path
-import re
-import shutil
+import struct
 import sys
 import zipfile
 
-from .corrupt import corrupt_png, reconstruct_png
-from .image import render_evidence
-from .validate import validate_corruption, validate_image
+from .corrupt import (
+    IHDR_CRC_OFFSET,
+    PNG_SIGNATURE,
+    check_source_header,
+    corrupt_png,
+    reconstruct_png,
+)
+from .image import decode_route, render_satellite_image
+from .validate import (
+    validate_corruption,
+    validate_flag_suffix,
+    validate_original_image,
+    validate_png,
+)
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-RELEASE_MEMBERS = ("evidence.bin", "README.txt")
-DEFAULT_PRIVATE_FLAG_PATH = REPOSITORY_ROOT / "private" / "flag.txt"
+ARCHIVE_NAME = "christctf-room2.zip"
+PLAYER_FILES = (
+    "evidence.bin",
+    "README.txt",
+    "hints/hint1.txt",
+    "hints/hint2.txt",
+    "hints/hint3.txt",
+)
 
 
-def _read_flag(argument: str | None, root: Path) -> str:
-    if argument:
-        flag = argument
-    elif os.environ.get("CHRISTCTF_FLAG"):
-        flag = os.environ["CHRISTCTF_FLAG"]
-    else:
-        flag_path = root / "private" / "flag.txt"
-        if not flag_path.exists():
-            raise ValueError(
-                "Set CHRISTCTF_FLAG, pass --flag, or create private/flag.txt before building"
+def _external_path(path: Path, repository_root: Path, label: str) -> Path:
+    resolved = path.expanduser().resolve()
+    root = repository_root.resolve()
+    if resolved == root or root in resolved.parents:
+        raise ValueError(f"{label} must be stored outside the public repository")
+    return resolved
+
+
+def _load_config(config_path: Path, repository_root: Path) -> dict:
+    config_path = _external_path(config_path, repository_root, "Private build config")
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    if not isinstance(config, dict):
+        raise ValueError("Private config must be a JSON object")
+    if set(config) != {"flag_suffix", "site_cells", "seed"}:
+        raise ValueError("Private config must contain only flag_suffix, site_cells, and seed")
+    validate_flag_suffix(config["flag_suffix"])
+    cells = config["site_cells"]
+    if not isinstance(cells, list) or not all(
+        isinstance(cell, list)
+        and len(cell) == 2
+        and all(isinstance(value, int) and not isinstance(value, bool) for value in cell)
+        for cell in cells
+    ):
+        raise ValueError("site_cells must be a list of [row, column] integer pairs")
+    normalized_cells = [tuple(cell) for cell in cells]
+    if decode_route(normalized_cells) != config["flag_suffix"]:
+        raise ValueError("Private route does not decode to its configured flag suffix")
+    if not isinstance(config["seed"], int) or isinstance(config["seed"], bool):
+        raise ValueError("seed must be an integer")
+    return {**config, "site_cells": normalized_cells}
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _answer_key(
+    flag_suffix: str,
+    cells: list[tuple[int, int]],
+    original: bytes,
+    damaged: bytes,
+    expected_crc: int,
+) -> str:
+    damaged_crc = int.from_bytes(damaged[IHDR_CRC_OFFSET:IHDR_CRC_OFFSET + 4], "big")
+    expected_chunks = []
+    offset = len(PNG_SIGNATURE)
+    while offset + 12 <= len(original):
+        length = struct.unpack(">I", original[offset:offset + 4])[0]
+        chunk_type = original[offset + 4:offset + 8]
+        expected_chunks.append((chunk_type, offset, length))
+        offset += length + 12
+        if chunk_type == b"IEND":
+            break
+    chunk_listing = []
+    for chunk_type, chunk_offset, length in expected_chunks:
+        chunk_listing.append(
+            f"  chunk {chunk_type.decode('ascii')} at offset 0x{chunk_offset:05x}, length {length}"
+        )
+        if chunk_type == b"IHDR":
+            width = int.from_bytes(original[16:20], "big")
+            height = int.from_bytes(original[20:24], "big")
+            chunk_listing.append(
+                f"    {width} x {height} image, 24-bit RGB, non-interlaced"
             )
-        flag = flag_path.read_text(encoding="utf-8").strip()
-    if not re.fullmatch(r"CHRISTCTF\{[A-Z0-9_]+\}", flag):
-        raise ValueError("Flag must match CHRISTCTF{UPPERCASE_LETTERS_DIGITS_OR_UNDERSCORES}")
-    return flag
-
-
-def _write_solution(root: Path, flag: str, original: bytes, damaged: bytes) -> None:
-    private = root / "private"
-    private.mkdir(parents=True, exist_ok=True)
-    (private / "flag.txt").write_text(flag + "\n", encoding="utf-8")
-    (private / "original.png").write_bytes(original)
-    (private / "answer_key.md").write_text(
-        _answer_key(flag, original, damaged),
-        encoding="utf-8",
+    chunk_listing_text = "\n".join(chunk_listing)
+    decoded_cells = "\n".join(
+        f"- Row {row}, column {column} → {letter}"
+        for (row, column), letter in zip(cells, flag_suffix)
     )
+    return f"""# Private solution — CHRISTCTF Room 2
 
+Do not commit, publish, or include this file in the player archive.
 
-def _answer_key(flag: str, original: bytes, damaged: bytes) -> str:
-    ihdr_crc = original[29:33].hex(" ")
-    idat_length = int.from_bytes(original[33:37], "big")
-    iend_type_offset = len(original) - 8
-    return f"""# Private answer key — The Corrupted Evidence
+## Flag and visual clue
 
-Do not include this file, `flag.txt`, or `original.png` in the player release.
+Flag: `CHRISTCTF{{{flag_suffix}}}`
 
-## Flag
+The site route uses row/column coordinates in reading order. The standard
+5×5 Polybius square omits J (I/J share a cell):
 
-`{flag}`
+{decoded_cells}
 
-## Official walkthrough
+The resulting letters are `{flag_suffix}`.
 
-1. Preserve `evidence.bin` and work on a copy. The neutral extension does not
-   establish a format; `file evidence.bin` may report generic data because the
-   signature has been damaged.
-2. Inspect the first bytes with `xxd -g 1 -l 64 evidence.bin`. A PNG begins
-   with `89 50 4e 47 0d 0a 1a 0a`; the artifact instead begins with eight
-   zero bytes. After the 8-byte signature, bytes 8–11 encode the IHDR payload
-   length in big-endian order. The expected first-chunk length is 13.
-   The first 16 bytes should look like:
+## Investigation and reconstruction
 
-   ```text
-   00000000: 00 00 00 00 00 00 00 00 00 00 00 0d 58 58 58 58  ................
+1. Preserve the supplied `evidence.bin`. `file evidence.bin` reports generic
+   data because the signature is damaged. Inspect the first 40 bytes with
+   `xxd -g 1 -l 40 evidence.bin`; the intact length and IHDR payload fields
+   still establish the expected PNG structure.
+2. A PNG chunk is length (4-byte big-endian), type (4 bytes), data, and
+   CRC-32 (4 bytes). The first chunk has a 13-byte IHDR data block. The
+   signature is at bytes 0–7, type at 12–15, data at 16–28, and stored CRC at
+   29–32 (zero-based offsets).
+3. PNG CRC-32 uses the standard reflected CRC-32/ISO-HDLC convention: width
+   32, polynomial 0x04C11DB7 (reflected implementation polynomial
+   0xEDB88320), initial and final XOR 0xFFFFFFFF, over chunk type followed by
+   chunk data. It does not include the length or stored CRC. `zlib.crc32`
+   returns this value when masked with `0xFFFFFFFF`.
+4. The original IHDR CRC is `0x{expected_crc:08x}` (`{expected_crc:08x}` as
+   four big-endian bytes). The corrupted CRC is `0x{damaged_crc:08x}`. It
+   differs by the one-bit mask 0x00000001. The reconstructed CRC is
+   `0x{expected_crc:08x}`. Recompute the checksum over `IHDR` + the 13 data
+   bytes to restore that value.
+5. Reconstruct a copy by restoring the PNG signature, replacing the first
+   chunk type with `IHDR`, and writing the computed CRC in big-endian order:
+
+   ```python
+   import struct
+   import zlib
+
+   data = bytearray(open("evidence.bin", "rb").read())
+   data[0:8] = b"\\x89PNG\\r\\n\\x1a\\n"
+   data[12:16] = b"IHDR"
+   crc = zlib.crc32(data[12:29]) & 0xFFFFFFFF
+   data[29:33] = struct.pack(">I", crc)
+   open("recovered.png", "wb").write(data)
    ```
 
-3. A PNG chunk starts at offset 8 with length, then a 4-byte type at offsets
-   12–15. The first type is required to be `IHDR`. The artifact has `XXXX`
-   there. The IHDR payload and CRC remain in place. Since the CRC covers the
-   chunk type and payload, retaining the original CRC is consistent with the
-   hypothesis that only the type bytes were altered.
-4. Restore the signature and the type on a copy. The exact commands below
-   write 8 bytes at offset 0 and 4 bytes at offset 12, leaving all other data
-   untouched:
+   The build implementation performs these exact transformations in
+   `christctf_room2.corrupt`; unrelated bytes are preserved.
 
-   ```bash
-   cp evidence.bin recovered.png
-   printf '\\211PNG\\r\\n\\032\\n' | dd of=recovered.png bs=1 seek=0 conv=notrunc status=none
-   printf 'IHDR' | dd of=recovered.png bs=1 seek=12 conv=notrunc status=none
-   ```
-
-5. Validate independently with `file recovered.png`, `pngcheck -v recovered.png`,
-   and an image viewer. `pngcheck` should report three chunks: IHDR (13 bytes),
-   IDAT, and IEND, with valid CRCs. The stored IHDR CRC bytes are
-   `{ihdr_crc}`; they become valid when the original type is restored. The
-   reconstructed file is byte-identical to the private original.
-
-   Expected `file` identification:
+6. Expected command results:
 
    ```text
-   recovered.png: PNG image data, 900 x 200, 8-bit/color RGB, non-interlaced
-   ```
-
-   The relevant `pngcheck -v` output is:
-
-   ```text
+   $ file recovered.png
+   recovered.png: PNG image data, 1120 x 790, 8-bit/color RGB, non-interlaced
+   $ pngcheck -v recovered.png
    File: recovered.png ({len(original)} bytes)
-     chunk IHDR at offset 0x0000c, length 13
-       900 x 200 image, 24-bit RGB, non-interlaced
-     chunk IDAT at offset 0x00025, length {idat_length}
-     chunk IEND at offset 0x{iend_type_offset:05x}, length 0
-   No errors detected in recovered.png (3 chunks, ...)
+{chunk_listing_text}
+   No errors detected in recovered.png ({len(expected_chunks)} chunks, ...)
    ```
 
-6. Read the visible pixels in the recovered image and submit the flag shown
-   above. The flag is not stored in PNG text metadata or as raw plaintext in
-   the binary.
+7. Inspect the map as an image. Start at the triangular survey marker and
+   follow the directed transect. Read each anomaly's grid coordinate as
+   row then column. The conventional Polybius square above decodes the route
+   to `{flag_suffix}`, completing the flag.
 
-## Reproducible build
+## Byte repair map
 
-From the repository root, install the package and pass the protected flag:
+- Bytes 0–7: `{original[:8].hex(' ')}` → `{damaged[:8].hex(' ')}` (signature).
+- Bytes 12–15: `{original[12:16].hex(' ')}` → `{damaged[12:16].hex(' ')}` (IHDR type).
+- Bytes 29–32: `{original[29:33].hex(' ')}` → `{damaged[29:33].hex(' ')}` (CRC).
+- All other bytes are identical. Reconstructed bytes equal the private original.
+
+## CyberChef workflows
+
+CyberChef official web app: https://gchq.github.io/CyberChef/
+The verified operations are From Hex, To Hex, Magic, and CRC Checksum. For
+the checksum, choose algorithm CRC-32; its parameters match PNG CRC-32.
+
+1. Header bytes: paste space-separated hex bytes from the hexdump; run From Hex
+   (Delimiter Auto), then To Hex (Delimiter Space). The result is a normalized
+   byte sequence; compare the signature and ASCII chunk type to the PNG
+   structure.
+2. File recognition: load the repaired copy as raw input and run Magic. The
+   result identifies PNG after its signature is restored.
+3. IHDR checksum: enter the candidate four-byte type followed by the 13 IHDR
+   data bytes as hex. Run From Hex (Delimiter Auto), then CRC Checksum
+   (Algorithm CRC-32). CyberChef returns `{expected_crc:08x}`. Interpret the
+   stored checksum as four big-endian bytes and compare.
+
+## Reproducible maintainer build
+
+The private JSON config and private output directory must remain outside the
+repository. Install the project and run:
 
 ```bash
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -e .
-CHRISTCTF_FLAG='{flag}' christctf-room2-build
+python -m pip install -e '.[test]'
+christctf-room2-build --private-config /secure/path/build-config.json \\
+  --private-dir /secure/path/room2-solution
+pytest
 ```
 
-This generates `challenge/evidence.bin`, the original in `private/original.png`,
-the private flag and this answer key, and `dist/christctf-room2.zip`. The ZIP
-contains only `evidence.bin` and `README.txt`.
-
-## Byte-level defects
-
-- Offsets 0–7: original PNG signature `{original[:8].hex(' ')}` changed to
-  `{damaged[:8].hex(' ')}`.
-- Offsets 12–15: first chunk type `49 48 44 52` (`IHDR`) changed to
-  `58 58 58 58` (`XXXX`).
-- No other byte changes; notably, the original IHDR CRC `{ihdr_crc}` is kept.
+The config contains the flag suffix and route coordinates. The build writes
+the original PNG and full answer key only to the external private directory.
+The ZIP contains only the five player files. Release manifest and SHA-256
+checksums are written under `dist/`.
 """
 
 
-def build(root: Path, flag: str) -> Path:
-    """Generate all outputs under root and return the player ZIP path."""
-    root = root.resolve()
-    challenge = root / "challenge"
-    private = root / "private"
-    dist = root / "dist"
-    original_path = private / "original.png"
-    evidence_path = challenge / "evidence.bin"
+def _write_private_solution(
+    private_dir: Path,
+    config_path: Path,
+    flag_suffix: str,
+    cells: list[tuple[int, int]],
+    original: bytes,
+    damaged: bytes,
+    expected_crc: int,
+) -> None:
+    private_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    private_dir.chmod(0o700)
+    original_path = private_dir / "original.png"
+    config_copy_path = private_dir / "build-config.json"
+    answer_key_path = private_dir / "answer_key.md"
+    original_path.write_bytes(original)
+    config_copy_path.write_bytes(config_path.read_bytes())
+    answer_key_path.write_text(
+        _answer_key(flag_suffix, cells, original, damaged, expected_crc),
+        encoding="utf-8",
+    )
+    for path in (original_path, config_copy_path, answer_key_path):
+        path.chmod(0o600)
 
-    render_evidence(flag, original_path)
+
+def _write_archive(root: Path) -> Path:
+    archive_path = root / "dist" / ARCHIVE_NAME
+    archive_path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(archive_path, "w") as archive:
+        for name in PLAYER_FILES:
+            path = root / "challenge" / name
+            if not path.is_file():
+                raise FileNotFoundError(f"Required player file is missing: {path}")
+            info = zipfile.ZipInfo(name, date_time=(2020, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            archive.writestr(info, path.read_bytes())
+    with zipfile.ZipFile(archive_path) as archive:
+        if tuple(sorted(archive.namelist())) != tuple(sorted(PLAYER_FILES)):
+            raise RuntimeError("Release ZIP contains unexpected files")
+    return archive_path
+
+
+def build(root: Path, private_config: Path, private_dir: Path) -> Path:
+    """Build evidence, external private solution, deterministic ZIP and manifest."""
+    root = root.resolve()
+    config_path = _external_path(private_config, root, "Private build config")
+    private_dir = _external_path(private_dir, root, "Private output directory")
+    config = _load_config(config_path, root)
+    suffix = config["flag_suffix"]
+    cells = config["site_cells"]
+
+    private_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    private_dir.chmod(0o700)
+    original_path = private_dir / "original.png"
+    render_satellite_image(cells, original_path, config["seed"])
     original = original_path.read_bytes()
-    validate_image(original, flag)
+    validate_original_image(original, suffix, cells)
+    expected_crc = check_source_header(original)
 
     damaged = corrupt_png(original)
     validate_corruption(original, damaged)
+    evidence_path = root / "challenge" / "evidence.bin"
     evidence_path.parent.mkdir(parents=True, exist_ok=True)
     evidence_path.write_bytes(damaged)
-    if reconstruct_png(evidence_path.read_bytes()) != original:
-        raise RuntimeError("Generated evidence failed reconstruction verification")
-    _write_solution(root, flag, original, damaged)
 
+    recovered = reconstruct_png(evidence_path.read_bytes())
+    if recovered != original:
+        raise RuntimeError("Challenge reconstruction is not byte-identical to the source")
+    validate_png(recovered)
+    _write_private_solution(
+        private_dir, config_path, suffix, cells, original, damaged, expected_crc
+    )
+
+    archive_path = _write_archive(root)
+    archive_data = archive_path.read_bytes()
+    member_records = []
+    for name in PLAYER_FILES:
+        data = (root / "challenge" / name).read_bytes()
+        member_records.append({"path": name, "size": len(data), "sha256": _sha256(data)})
+    manifest = {
+        "challenge": "CHRISTCTF Room 2: The Corrupted Evidence",
+        "version": "2.0.0",
+        "archive": {
+            "path": archive_path.name,
+            "size": len(archive_data),
+            "sha256": _sha256(archive_data),
+        },
+        "members": member_records,
+    }
+    dist = root / "dist"
     dist.mkdir(parents=True, exist_ok=True)
-    archive_path = dist / "christctf-room2.zip"
-    with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        for name in RELEASE_MEMBERS:
-            source = challenge / name
-            if not source.is_file():
-                raise FileNotFoundError(f"Required player-facing file is missing: {source}")
-            member = zipfile.ZipInfo(name, date_time=(2020, 1, 1, 0, 0, 0))
-            member.compress_type = zipfile.ZIP_DEFLATED
-            member.external_attr = 0o644 << 16
-            archive.writestr(member, source.read_bytes())
-    with zipfile.ZipFile(archive_path) as archive:
-        if set(archive.namelist()) != set(RELEASE_MEMBERS):
-            raise RuntimeError("Release archive contains unexpected files")
+    manifest_path = dist / "release-manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    checksum_path = dist / "SHA256SUMS"
+    checksum_path.write_text(
+        f"{_sha256(archive_data)}  dist/{archive_path.name}\n"
+        f"{_sha256(manifest_path.read_bytes())}  dist/{manifest_path.name}\n",
+        encoding="ascii",
+    )
     return archive_path
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Build the Room 2 challenge and player ZIP")
-    parser.add_argument("--flag", help="private flag (or set CHRISTCTF_FLAG)")
+    parser = argparse.ArgumentParser(description="Build the Room 2 player release")
+    parser.add_argument(
+        "--private-config",
+        type=Path,
+        default=os.environ.get("CHRISTCTF_PRIVATE_CONFIG"),
+        help="external private JSON config (or CHRISTCTF_PRIVATE_CONFIG)",
+    )
+    parser.add_argument(
+        "--private-dir",
+        type=Path,
+        default=os.environ.get("CHRISTCTF_PRIVATE_DIR"),
+        help="external private output directory (or CHRISTCTF_PRIVATE_DIR)",
+    )
     parser.add_argument("--root", type=Path, default=REPOSITORY_ROOT, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.private_config is None or args.private_dir is None:
+        parser.error("provide --private-config and --private-dir outside the public repository")
     try:
-        flag = _read_flag(args.flag, args.root)
-        archive = build(args.root, flag)
-    except (OSError, ValueError, RuntimeError) as exc:
+        archive = build(args.root, args.private_config, args.private_dir)
+    except (OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
         print(f"Build failed: {exc}", file=sys.stderr)
         return 1
     print(f"Built player package: {archive}")
-    print(f"Private solution artifacts: {args.root.resolve() / 'private'}")
+    print(f"Release manifest: {archive.parent / 'release-manifest.json'}")
+    print(f"SHA-256 checksums: {archive.parent / 'SHA256SUMS'}")
+    print(f"Private solution artifacts stored outside repository: {args.private_dir.resolve()}")
     return 0
 
 

@@ -1,0 +1,5 @@
+HINT 2
+
+The likely format is chunk-based. For each chunk, account for its length,
+type, payload, and integrity field. A checksum covers more than just the
+image payload; use structural rules to infer the header.

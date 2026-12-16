@@ -1,25 +1,31 @@
 # CHRISTCTF Room 2 — The Corrupted Evidence
 
-An intermediate-to-advanced digital forensics challenge about identifying and reconstructing a structurally damaged PNG. The player package is in `challenge/`; source, build instructions, and Kali guidance are in `src/`, `builder/`, and `docs/`.
+An intermediate digital forensics challenge built around a damaged PNG and a fictional satellite-survey scene. Players identify the format, reason through PNG chunks and CRC-32, then use the recovered map's survey route to derive the flag.
 
-## Build
+## Repository layout
 
-Python 3.10+ and Pillow are required.
+- `challenge/` — player brief, hints, and the distributable `evidence.bin`.
+- `src/christctf_room2/` — image generation, deliberate corruption, validation, and release build.
+- `builder/` — repository-local build entry point.
+- `tests/` — deterministic-generation, CRC, reconstruction, and release checks.
+- `docs/` — developer, forensic, CyberChef, cross-platform, and release guides.
+- `scripts/` — release auditing.
+
+## Maintainer build
+
+Python 3.10+ and Pillow are required. The flag suffix, survey route, original image, and answer key are private inputs/outputs and must stay outside this public repository.
 
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install -e .
-CHRISTCTF_FLAG='CHRISTCTF{YOUR_PRIVATE_FLAG}' christctf-room2-build
-```
-
-Provide a private flag through `CHRISTCTF_FLAG` or `--flag`. The build writes the original PNG, flag configuration, and walkthrough only to ignored `private/`, and creates the player ZIP at `dist/christctf-room2.zip`. Never distribute `private/`.
-
-## Development
-
-```bash
 python -m pip install -e '.[test]'
+christctf-room2-build --private-config /secure/path/build-config.json \
+  --private-dir /secure/path/room2-solution
 pytest
 ```
 
-See [the project plan](PROJECT_PLAN.md), [architecture](docs/architecture.md), and [Kali testing guide](docs/kali-testing.md).
+See [private build configuration and release instructions](docs/release.md). Never commit private config, source imagery, or answer-key output. `.gitignore` is only a safeguard, not a security boundary.
+
+## Development
+
+See [architecture](docs/architecture.md), [CyberChef workflows](docs/cyberchef.md), and [cross-platform guide](docs/cross-platform.md).
