@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title description">
+  <title id="title">Satellite survey illustration</title>
+  <desc id="description">A fictional overhead terrain illustration with fields, vegetation, a river, roads, and subtle survey grid lines. This is decorative project artwork, not challenge evidence.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#17272c"/>
+      <stop offset="1" stop-color="#263a35"/>
+    </linearGradient>
+    <pattern id="grain" width="38" height="32" patternUnits="userSpaceOnUse">
+      <rect width="38" height="32" fill="#62734f"/>
+      <path d="M2 8l8-5 7 3-3 7-9 2zm20 15 7-7 8 3-1 8-10 5z" fill="#71805a"/>
+      <circle cx="23" cy="5" r="3" fill="#465f47"/>
+      <circle cx="7" cy="25" r="4" fill="#4a664a"/>
+    </pattern>
+    <clipPath id="map">
+      <rect x="74" y="46" width="1052" height="322" rx="3"/>
+    </clipPath>
+  </defs>
+  <rect width="1200" height="420" fill="url(#background)"/>
+  <g clip-path="url(#map)">
+    <rect x="74" y="46" width="1052" height="322" fill="url(#grain)"/>
+    <path d="M120 45l196 0-22 105-188 20zm323 10 181-9-24 113-179 20zm369-15 203 18-21 101-198-7zM160 233l201-7-8 143-190 3zm371-12 204 8-11 138-211-10zm365 14 219-6-12 131-213 10z" fill="#8d8a5f" opacity=".58"/>
+    <path d="M50 274c120-38 175 6 288-23s172-73 282-48 141 41 240 13 145-54 252-38" fill="none" stroke="#286274" stroke-width="31"/>
+    <path d="M50 274c120-38 175 6 288-23s172-73 282-48 141 41 240 13 145-54 252-38" fill="none" stroke="#468093" stroke-width="15"/>
+    <path d="M50 112c151 34 218 49 336 28s195-25 314 12 203 25 427-12M340 401c83-99 122-150 213-194s156-78 251-157M780 399c51-81 85-106 139-119s113-9 232 18" fill="none" stroke="#313d39" stroke-width="14" stroke-linecap="round"/>
+    <path d="M50 112c151 34 218 49 336 28s195-25 314 12 203 25 427-12M340 401c83-99 122-150 213-194s156-78 251-157M780 399c51-81 85-106 139-119s113-9 232 18" fill="none" stroke="#b3a17a" stroke-width="6" stroke-linecap="round"/>
+    <g fill="#35563e">
+      <ellipse cx="187" cy="199" rx="33" ry="15"/><ellipse cx="244" cy="215" rx="23" ry="12"/>
+      <ellipse cx="386" cy="193" rx="34" ry="19"/><ellipse cx="432" cy="212" rx="25" ry="14"/>
+      <ellipse cx="670" cy="218" rx="36" ry="16"/><ellipse cx="727" cy="230" rx="24" ry="12"/>
+      <ellipse cx="977" cy="184" rx="39" ry="17"/><ellipse cx="1030" cy="204" rx="28" ry="14"/>
+      <ellipse cx="267" cy="329" rx="31" ry="16"/><ellipse cx="642" cy="326" rx="29" ry="17"/>
+      <ellipse cx="923" cy="317" rx="35" ry="18"/>
+    </g>
+    <g fill="#789066" opacity=".78">
+      <ellipse cx="184" cy="196" rx="16" ry="7"/><ellipse cx="390" cy="190" rx="17" ry="9"/>
+      <ellipse cx="674" cy="215" rx="18" ry="8"/><ellipse cx="979" cy="181" rx="20" ry="9"/>
+      <ellipse cx="269" cy="326" rx="15" ry="8"/><ellipse cx="644" cy="323" rx="15" ry="9"/>
+      <ellipse cx="925" cy="314" rx="18" ry="9"/>
+    </g>
+    <g fill="#315e69" opacity=".9">
+      <ellipse cx="305" cy="95" rx="23" ry="9"/><ellipse cx="740" cy="128" rx="18" ry="8"/>
+      <ellipse cx="1080" cy="90" rx="24" ry="9"/><ellipse cx="157" cy="319" rx="17" ry="7"/>
+    </g>
+    <g fill="none" stroke="#d7ddc9" stroke-width="1" opacity=".42">
+      <path d="M74 46v322m210-322v322m210-322v322m210-322v322m210-322v322m210-322v322m2-322v322"/>
+      <path d="M74 46h1052M74 110h1052M74 174h1052M74 238h1052M74 302h1052M74 368h1052"/>
+    </g>
+    <rect x="74" y="46" width="1052" height="322" fill="none" stroke="#d4ddce" stroke-width="2" opacity=".8"/>
+  </g>
+  <g fill="#dbe2d5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+    <text x="76" y="28" font-size="12" letter-spacing="2">FIELD SURVEY / VISUAL CONCEPT</text>
+    <text x="1088" y="30" font-size="12" text-anchor="end" fill="#a9b8a7">FICTIONAL TERRAIN · ILLUSTRATION ONLY</text>
+    <text x="76" y="399" font-size="11" fill="#9eae9d">ORTHO VIEW</text>
+    <text x="1124" y="399" font-size="11" text-anchor="end" fill="#9eae9d">NOT CHALLENGE EVIDENCE</text>
+  </g>
+</svg>
