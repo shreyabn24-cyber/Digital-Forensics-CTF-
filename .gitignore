@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+
+# Generated private source evidence, flag, and answer key
+/private/*
+!/private/.gitkeep
+
+# Generated distributions and build outputs
+/dist/
+
+# Local tooling
+.coverage
+htmlcov/
