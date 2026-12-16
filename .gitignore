@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+
+# Private inputs and generated solutions must be kept outside this repository.
+/private/
+
+# Generated distributions and build outputs
+/dist/
+
+# Local tooling
+.coverage
+htmlcov/

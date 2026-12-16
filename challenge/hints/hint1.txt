@@ -1,0 +1,4 @@
+HINT 1
+
+Treat the extension as untrusted. Compare the opening bytes with known file
+signatures, and distinguish byte values from their printable ASCII view.
