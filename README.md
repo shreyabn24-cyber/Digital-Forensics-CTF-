@@ -7,7 +7,7 @@
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Category: Digital Forensics](https://img.shields.io/badge/Category-Digital%20Forensics-263746)
 ![Difficulty: Intermediate](https://img.shields.io/badge/Difficulty-Intermediate-386B57)
-![Tests](https://github.com/shreyabn24-cyber/Digital-Forensics-CTF-/actions/workflows/tests.yml/badge.svg)
+![Tests](https://github.com/shreyabn24-cyber/Digital-Forensics-CTF-/actions/workflows/tests.yml/badge.svg?branch=main)
 
 <img src="docs/images/survey-hero.svg" alt="Illustrative dark satellite-survey map with terrain, a river, roads, and survey grid. This is project artwork, not the challenge evidence." width="100%">
 
