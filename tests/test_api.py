@@ -45,6 +45,23 @@ def _submit(base_url: str, payload: bytes, content_type: str = "application/json
         return response.status, json.loads(response.read())
 
 
+def test_health_and_metadata_endpoints_expose_public_information_only(api_server: str) -> None:
+    with urlopen(f"{api_server}/api/health") as response:
+        health = json.loads(response.read())
+        assert response.status == 200
+    assert health == {"status": "ok"}
+
+    with urlopen(f"{api_server}/api/metadata") as response:
+        metadata = json.loads(response.read())
+        assert response.status == 200
+    assert metadata["id"] == "christctf-room2"
+    assert metadata["title"] == "Aster-9: The Last Packet"
+    assert metadata["submissionFormat"] == "CHRISTCTF{...}"
+    serialized_metadata = json.dumps(metadata)
+    assert PRIVATE_FLAG not in serialized_metadata
+    assert "answer_key" not in serialized_metadata
+
+
 def test_package_api_serves_only_zip_and_exact_origin_cors(api_server: str) -> None:
     request = Request(
         f"{api_server}/api/package",
@@ -93,6 +110,7 @@ def test_submission_api_accepts_only_matching_flag_without_echoing_it(api_server
     )
     assert status == 200
     assert success["correct"] is True
+    assert "final transfer was deliberate" in success["message"]
     assert PRIVATE_FLAG not in json.dumps(success)
 
     status, failure = _submit(

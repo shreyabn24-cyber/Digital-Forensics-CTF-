@@ -9,7 +9,7 @@
 - `challenge/` is the player package source: incident briefing, three tiered hints, and the neutral-named `archive_07`.
 - `tests/` uses a synthetic test route and checks determinism, exact byte changes, checksum reconstruction, visual coordinates, package contents, and private path boundaries.
 - `scripts/audit_release.py` checks the final ZIP allowlist, hashes, and plaintext flag-pattern leakage.
-- `api.py` serves the built ZIP and validates submissions through a small JSON HTTP API. The canonical flag is read from a private environment variable, compared without returning it, and can be accessed by an independently developed frontend.
+- `api.py` exposes health, safe challenge metadata, allowlisted package download, and flag-submission endpoints. The canonical flag is read from a private environment variable, compared without returning it, and can be accessed by an independently developed frontend.
 
 ## Single visual clue mechanism
 

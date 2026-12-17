@@ -15,7 +15,24 @@ from .build import PLAYER_FILES
 
 MAX_REQUEST_BYTES = 4096
 _FLAG_PATTERN = re.compile(r"CHRISTCTF\{[A-Z]{3,25}\}\Z")
-_API_PATHS = {"/api/package", "/api/submit"}
+_API_PATHS = {
+    "/api/health",
+    "/api/metadata",
+    "/api/package",
+    "/api/submit",
+}
+PUBLIC_METADATA = {
+    "id": "christctf-room2",
+    "title": "Aster-9: The Last Packet",
+    "category": "Digital Forensics",
+    "difficulty": "Intermediate",
+    "estimatedMinutes": {"minimum": 30, "maximum": 60},
+    "description": (
+        "Investigate an incomplete archive recovered after the Aster-9 "
+        "satellite-monitoring station stopped transmitting."
+    ),
+    "submissionFormat": "CHRISTCTF{...}",
+}
 
 
 def validate_flag(flag: str) -> None:
@@ -76,6 +93,12 @@ def create_handler(
             self.end_headers()
 
         def do_GET(self) -> None:
+            if self.path == "/api/health":
+                self._send_json(200, {"status": "ok"})
+                return
+            if self.path == "/api/metadata":
+                self._send_json(200, PUBLIC_METADATA)
+                return
             if self.path != "/api/package":
                 self._send_json(404, {"error": "not_found"})
                 return
@@ -123,7 +146,12 @@ def create_handler(
                 200,
                 {
                     "correct": correct,
-                    "message": "Investigation complete." if correct else "That is not the recovered message.",
+                    "message": (
+                        "Investigation complete: the final transfer was deliberate, "
+                        "and the shutdown report omits the station's last communication."
+                        if correct
+                        else "That is not the recovered message."
+                    ),
                 },
             )
 

@@ -4,18 +4,24 @@
 
 ```bash
 sudo apt update
-sudo apt install -y python3 python3-venv python3-pip file xxd binutils pngcheck unzip
+sudo apt install -y python3 python3-venv python3-pip file xxd binutils pngcheck unzip curl
 ```
 
 `strings` is part of `binutils`; `xxd` and `pngcheck` may be packaged separately.
 
 ## Player investigation
 
-Extract the player archive and work from a copy:
+Obtain the backend URL from the event organizer, check the service and its
+public metadata, then download and extract the player package:
 
 ```bash
-unzip -l dist/christctf-room2.zip
-unzip -q dist/christctf-room2.zip -d /tmp/room2-player
+export CHRISTCTF_API_URL="https://<event-api-host>"
+curl -fsS "$CHRISTCTF_API_URL/api/health"
+curl -fsS "$CHRISTCTF_API_URL/api/metadata"
+curl -fL "$CHRISTCTF_API_URL/api/package" -o christctf-room2.zip
+unzip -l christctf-room2.zip
+unzip -t christctf-room2.zip
+unzip -q christctf-room2.zip -d /tmp/room2-player
 cd /tmp/room2-player
 cp archive_07 working_copy
 sha256sum archive_07
@@ -58,11 +64,16 @@ CHRISTCTF_FLAG='CHRISTCTF{...}' christctf-room2-server \
   --archive dist/christctf-room2.zip --host 127.0.0.1 --port 8080
 ```
 
-`GET /api/package` serves the player ZIP. Submit with
-`POST /api/submit` and a JSON object such as `{"flag":"CHRISTCTF{...}"}`.
-The API response reports only whether the submission is correct. Set
-`CHRISTCTF_CORS_ORIGIN` to the exact frontend origin when a separately hosted
-frontend needs browser access; use HTTPS and deployment-level rate limiting
-when exposing the service publicly.
+The frontend-independent API provides:
+
+- `GET /api/health` for service readiness.
+- `GET /api/metadata` for public challenge title, category, difficulty, and submission format.
+- `GET /api/package` for the allowlisted player ZIP.
+- `POST /api/submit` with a JSON object such as `{"flag":"CHRISTCTF{...}"}`.
+
+The submission response reports success or failure but never returns the
+canonical flag or answer key. Set `CHRISTCTF_CORS_ORIGIN` to the exact
+frontend origin when a separately hosted frontend needs browser access; use
+HTTPS and deployment-level rate limiting when exposing the service publicly.
 
 See [the cross-platform guide](cross-platform.md) for Ubuntu and Windows notes. The whole player solve is possible offline with local tools.

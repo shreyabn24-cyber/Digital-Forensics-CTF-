@@ -78,18 +78,13 @@ CyberChef is optional and its documented operation names are checked against the
 
 ### Obtain the player materials
 
-The published player package consists of the neutral-named `archive_07`, an incident briefing, and three tiered hints.
-
-Download the current release assets directly from GitHub:
-
-- [Player ZIP](https://github.com/shreyabn24-cyber/Digital-Forensics-CTF-/releases/latest/download/christctf-room2.zip)
-- [Release manifest](https://github.com/shreyabn24-cyber/Digital-Forensics-CTF-/releases/latest/download/release-manifest.json)
-- [SHA-256 checksums](https://github.com/shreyabn24-cyber/Digital-Forensics-CTF-/releases/latest/download/SHA256SUMS)
-
-Verify and extract the downloaded ZIP:
+The player package contains the neutral-named `archive_07`, an incident
+briefing, and three tiered hints. The event's deployed backend provides the
+ZIP at `GET /api/package`; ask the event organizer for its API base URL.
+The [source player files](challenge/) are also available in this repository.
 
 ```bash
-sha256sum -c SHA256SUMS
+curl -fL "$CHRISTCTF_API_URL/api/package" -o christctf-room2.zip
 unzip -t christctf-room2.zip
 unzip -q christctf-room2.zip -d room2-player
 cd room2-player
@@ -126,11 +121,13 @@ Keep `archive_07` unchanged, make repairs only to `working_copy`, and open hints
 ## Challenge service
 
 The backend is independent of any frontend. It serves the built package at
-`GET /api/package` and accepts JSON submissions at `POST /api/submit` with
-`{"flag":"CHRISTCTF{...}"}`. It reads the canonical flag only from the
-private `CHRISTCTF_FLAG` environment variable and never returns it. For local
-use, build the release, set that secret through a protected environment, then
-run `christctf-room2-server`; an independently hosted frontend can use the
+`GET /api/package`, reports readiness at `GET /api/health`, serves safe
+challenge information at `GET /api/metadata`, and accepts JSON submissions at
+`POST /api/submit` with `{"flag":"CHRISTCTF{...}"}`. It reads the canonical
+flag only from the private `CHRISTCTF_FLAG` environment variable and never
+returns it or the answer key. For local use, build the release, set that
+secret through a protected environment, then run
+`christctf-room2-server`; an independently hosted frontend can use the
 optional exact-origin `CHRISTCTF_CORS_ORIGIN` setting.
 
 ## Learning outcomes
