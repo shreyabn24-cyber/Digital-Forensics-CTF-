@@ -17,7 +17,7 @@ sudo apt install -y python3 python3-venv python3-pip file xxd binutils pngcheck 
 
 - Install Python 3.10+ from the official Python distribution and create a virtual environment before installing project dependencies.
 - HxD is an optional free hex editor; a text editor is not suitable for editing binary offsets.
-- Use PowerShell `Get-FileHash .\evidence.bin -Algorithm SHA256` to record the original hash.
+- Use PowerShell `Get-FileHash .\archive_07 -Algorithm SHA256` to record the original hash.
 - Use Python's `struct` and `zlib.crc32` to verify CRC-32; `pngcheck` builds are available through common Windows package managers.
 - CyberChef may be used in a browser or saved locally for offline use.
 

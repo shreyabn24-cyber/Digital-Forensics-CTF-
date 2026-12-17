@@ -33,7 +33,7 @@ The external private output contains `original.png`, a copy of the private build
 
 The player archive is `dist/christctf-room2.zip`. Its only entries are:
 
-- `evidence.bin`
+- `archive_07`
 - `README.txt`
 - `hints/hint1.txt`
 - `hints/hint2.txt`
@@ -49,4 +49,4 @@ unzip -l dist/christctf-room2.zip
 sha256sum -c dist/SHA256SUMS
 ```
 
-The challenge solution is intentionally recoverable from the map's visual coordinate sequence. The complete flag is not present as plaintext in evidence, metadata, player docs, source, or tests. The generated marker positions are the intended clue, not a shortcut. Git ignore rules do not secure a public repository; verify `git status` and tracked files before any commit.
+The challenge solution is intentionally recoverable from the map's visual coordinate sequence. The canonical flag is not present as plaintext in the player artifact, metadata, player docs, or release archive. The API reads it from the private `CHRISTCTF_FLAG` environment variable and never includes it in a response. The generated marker positions are the intended clue, not a shortcut. Git ignore rules do not secure a public repository; verify `git status` and tracked files before any commit.

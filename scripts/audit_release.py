@@ -18,7 +18,7 @@ ARCHIVE = DIST / "christctf-room2.zip"
 MANIFEST = DIST / "release-manifest.json"
 CHECKSUMS = DIST / "SHA256SUMS"
 ALLOWED = {
-    "evidence.bin",
+    "archive_07",
     "README.txt",
     "hints/hint1.txt",
     "hints/hint2.txt",
@@ -83,7 +83,7 @@ def main() -> int:
             return _fail(f"Plaintext flag-shaped string appears in {name}")
 
     try:
-        recovered = reconstruct_png(members["evidence.bin"])
+        recovered = reconstruct_png(members["archive_07"])
         chunks = validate_png(recovered)
         if [kind for kind, _ in chunks][0] != b"IHDR":
             return _fail("Reconstructed evidence has no IHDR")

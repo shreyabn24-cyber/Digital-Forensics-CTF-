@@ -27,7 +27,7 @@ from .validate import (
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE_NAME = "christctf-room2.zip"
 PLAYER_FILES = (
-    "evidence.bin",
+    "archive_07",
     "README.txt",
     "hints/hint1.txt",
     "hints/hint2.txt",
@@ -119,11 +119,23 @@ The site route uses row/column coordinates in reading order. The standard
 
 The resulting letters are `{flag_suffix}`.
 
+## Story conclusion
+
+The chronology in the incident briefing is the first inconsistency: the
+receiver recorded the incomplete transfer after the shutdown time in the
+official report. The recovered survey then shows that the final packet carried
+an ordered, intentionally marked route and a message, not merely an
+uninterpretable image. Together these findings make a routine unattended
+thermal shutdown an inadequate explanation. The defensible conclusion is
+that the final transfer was deliberate and that the official report omits
+the station's last communication; the available artifact does not establish
+who initiated the shutdown or why.
+
 ## Investigation and reconstruction
 
-1. Preserve the supplied `evidence.bin`. `file evidence.bin` reports generic
+1. Preserve the supplied `archive_07`. `file archive_07` reports generic
    data because the signature is damaged. Inspect the first 40 bytes with
-   `xxd -g 1 -l 40 evidence.bin`; the intact length and IHDR payload fields
+   `xxd -g 1 -l 40 archive_07`; the intact length and IHDR payload fields
    still establish the expected PNG structure.
 2. A PNG chunk is length (4-byte big-endian), type (4 bytes), data, and
    CRC-32 (4 bytes). The first chunk has a 13-byte IHDR data block. The
@@ -146,7 +158,7 @@ The resulting letters are `{flag_suffix}`.
    import struct
    import zlib
 
-   data = bytearray(open("evidence.bin", "rb").read())
+   data = bytearray(open("archive_07", "rb").read())
    data[0:8] = b"\\x89PNG\\r\\n\\x1a\\n"
    data[12:16] = b"IHDR"
    crc = zlib.crc32(data[12:29]) & 0xFFFFFFFF
@@ -169,9 +181,10 @@ The resulting letters are `{flag_suffix}`.
    ```
 
 7. Inspect the map as an image. Start at the triangular survey marker and
-   follow the directed transect. Read each anomaly's grid coordinate as
-   row then column. The conventional Polybius square above decodes the route
-   to `{flag_suffix}`, completing the flag.
+   follow the directed transect. Read each anomaly's grid coordinate as row
+   then column. The conventional Polybius square above decodes the operator's
+   final message to `{flag_suffix}`, completing the flag and contradicting
+   the routine-failure account.
 
 ## Byte repair map
 
@@ -277,11 +290,11 @@ def build(root: Path, private_config: Path, private_dir: Path) -> Path:
 
     damaged = corrupt_png(original)
     validate_corruption(original, damaged)
-    evidence_path = root / "challenge" / "evidence.bin"
-    evidence_path.parent.mkdir(parents=True, exist_ok=True)
-    evidence_path.write_bytes(damaged)
+    artifact_path = root / "challenge" / "archive_07"
+    artifact_path.parent.mkdir(parents=True, exist_ok=True)
+    artifact_path.write_bytes(damaged)
 
-    recovered = reconstruct_png(evidence_path.read_bytes())
+    recovered = reconstruct_png(artifact_path.read_bytes())
     if recovered != original:
         raise RuntimeError("Challenge reconstruction is not byte-identical to the source")
     validate_png(recovered)
@@ -296,8 +309,8 @@ def build(root: Path, private_config: Path, private_dir: Path) -> Path:
         data = (root / "challenge" / name).read_bytes()
         member_records.append({"path": name, "size": len(data), "sha256": _sha256(data)})
     manifest = {
-        "challenge": "CHRISTCTF Room 2: The Corrupted Evidence",
-        "version": "2.0.0",
+        "challenge": "CHRISTCTF Room 2: Aster-9 Last Packet",
+        "version": "3.0.0",
         "archive": {
             "path": archive_path.name,
             "size": len(archive_data),

@@ -1,6 +1,19 @@
 HINT 3
 
-PNG uses CRC-32 over the four-byte chunk type followed by the chunk data, not
-the length or stored checksum. Once the image is recovered, follow the marked
-survey transect and read each grid location as row then column. A conventional
-5×5 Polybius letter square (with I/J sharing a cell) gives the message.
+For PNG, CRC-32 covers the four-byte chunk type followed by that chunk's data;
+it excludes the length and stored checksum. Recalculate it from the candidate
+type and intact first-chunk data, then validate every chunk in the recovered
+image.
+
+The survey is ordered, not a set of unrelated marks. Begin at the triangle,
+follow the arrows, and record each marked cell as row then column. The grid
+labels and the standard 5×5 Polybius square (where I and J share a cell) are
+enough to interpret the route. If needed, its rows are:
+
+ABCDE
+FGHIK
+LMNOP
+QRSTU
+VWXYZ
+
+The endpoint marks the end of the transmission.

@@ -1,8 +1,8 @@
 <div align="center">
 
-# THE CORRUPTED EVIDENCE
+# ASTER-9: THE LAST PACKET
 
-### A digital forensics investigation through a damaged image and a fictional satellite survey.
+### A digital forensics investigation into a station that went quiet.
 
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Category: Digital Forensics](https://img.shields.io/badge/Category-Digital%20Forensics-263746)
@@ -17,7 +17,7 @@
 
 ## Project overview
 
-**The Corrupted Evidence** is a portable digital forensics challenge built around an unidentified binary recovered from a fictional satellite-survey archive. Investigators examine the bytes, identify the file structure, restore its integrity, and interpret the recovered map.
+**Aster-9: The Last Packet** is a portable digital forensics challenge built around an unidentified object recovered after a fictional satellite-monitoring station abruptly stopped transmitting. The official report blames a routine thermal shutdown, but a receiver record timestamps the final incomplete transfer after the reported shutdown. Investigators must reconstruct the survey archive and decide whether the official account fits the evidence.
 
 The challenge is designed as a structured investigation rather than a flag-in-a-file exercise. Its learning objectives are to recognize file signatures, reason about chunk-based formats, verify checksums, make minimal byte-level repairs, and draw a justified conclusion from visual evidence. The flag is not disclosed in this README.
 
@@ -27,7 +27,7 @@ The challenge is designed as a structured investigation rather than a flag-in-a-
 | Category | Digital Forensics |
 | Difficulty | Intermediate |
 | Estimated time | 30–60 minutes |
-| Player artifact | `evidence.bin` |
+| Player artifact | `archive_07` |
 | Image format | PNG |
 | Evidence scene | Original, fictional satellite-survey illustration |
 
@@ -51,7 +51,7 @@ The order matters: preserve first, use structural evidence to justify repairs, v
 
 ## Technical highlights
 
-- **Format identification:** The `.bin` filename is intentionally uninformative; the artifact must be identified from its content.
+- **Format identification:** The extensionless catalog name is intentionally uninformative; identify the artifact from its content.
 - **PNG structure:** Inspect chunk lengths, types, payloads, and integrity fields rather than treating the file as an opaque blob.
 - **Header reconstruction:** Use PNG format rules to reason about damaged identifying structure while preserving unrelated image data.
 - **CRC-32 integrity:** Recalculate the PNG checksum over the correct chunk fields and confirm that the recovered structure validates.
@@ -78,7 +78,7 @@ CyberChef is optional and its documented operation names are checked against the
 
 ### Obtain the player materials
 
-The published player package consists of `evidence.bin`, `README.txt`, and three tiered hints.
+The published player package consists of the neutral-named `archive_07`, an incident briefing, and three tiered hints.
 
 Download the current release assets directly from GitHub:
 
@@ -114,14 +114,24 @@ sudo apt install -y file xxd binutils pngcheck unzip
 Then preserve and examine the evidence:
 
 ```bash
-cp evidence.bin working.bin
-sha256sum evidence.bin
-file evidence.bin
-xxd -g 1 -l 64 evidence.bin
-strings -a evidence.bin
+cp archive_07 working_copy
+sha256sum archive_07
+file archive_07
+xxd -g 1 -l 64 archive_07
+strings -a archive_07
 ```
 
-Keep `evidence.bin` unchanged, make repairs only to `working.bin`, and open hints in order when useful. `pngcheck` is most useful after a candidate reconstruction. The [Kali testing guide](docs/kali-testing.md) has further commands; the [Windows and Linux compatibility guide](docs/cross-platform.md) covers alternatives.
+Keep `archive_07` unchanged, make repairs only to `working_copy`, and open hints in order when useful. `pngcheck` is most useful after a candidate reconstruction. The [Kali testing guide](docs/kali-testing.md) has further commands; the [Windows and Linux compatibility guide](docs/cross-platform.md) covers alternatives.
+
+## Challenge service
+
+The backend is independent of any frontend. It serves the built package at
+`GET /api/package` and accepts JSON submissions at `POST /api/submit` with
+`{"flag":"CHRISTCTF{...}"}`. It reads the canonical flag only from the
+private `CHRISTCTF_FLAG` environment variable and never returns it. For local
+use, build the release, set that secret through a protected environment, then
+run `christctf-room2-server`; an independently hosted frontend can use the
+optional exact-origin `CHRISTCTF_CORS_ORIGIN` setting.
 
 ## Learning outcomes
 

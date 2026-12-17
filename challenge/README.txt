@@ -1,49 +1,42 @@
-CHRISTCTF ROOM 2: THE CORRUPTED EVIDENCE
-Category: Digital Forensics
-Difficulty: Intermediate | Suggested time: 30–60 minutes
+ASTER-9 | INCIDENT 7
+CHRISTCTF ROOM 2 — DIGITAL FORENSICS
 
-CASE BACKGROUND
-An unidentified binary recovered from an archived satellite-survey dataset
-appears damaged. Preserve the supplied evidence and determine whether its
-structure can be repaired without changing unrelated bytes. The recovered
-image may contain more than geographic detail.
+INCIDENT REPORT
 
-INVESTIGATION OBJECTIVES
-1. Identify the file format from its contents rather than its filename.
-2. Examine its structure and account for integrity-check failures.
-3. Make and document the minimum justified repairs on a copy.
-4. Validate the recovered image, then interpret its survey features.
+At 03:17 UTC, the Aster-9 satellite-monitoring station stopped transmitting
+during an outbound survey transfer. The signed shutdown report attributes
+the loss to an automatic thermal interlock. A receiver log, however, records
+the transfer's final packet several minutes after the report's stated
+shutdown time. No telemetry survives to explain the discrepancy.
+
+An incomplete archive recovered from the station contains one unidentified
+data object. Your team has been asked to determine whether it can be
+reconstructed without altering unrelated data, then establish what the
+survey can tell us about Aster-9's final transmission.
+
+INVESTIGATION
+
+Preserve the supplied object and record its hash before analysis. Identify
+its format from its contents, examine its structure, and document the
+minimum justified repairs on a working copy. Validate the reconstructed
+image before interpreting the survey markings. Decide whether the official
+account fits the recovered record.
 
 AVAILABLE TOOLS
-Use file, xxd, strings, pngcheck, a hex editor, Python, CyberChef, or equivalent
-tools. No paid software or internet connection is required. CyberChef is
-optional; command-line and offline workflows are documented in the project
-materials.
 
-CYBERCHEF WORKFLOWS
-Official app: https://gchq.github.io/CyberChef/
-The supported operations below are From Hex, To Hex, Magic, and CRC Checksum.
-CyberChef is optional; the same work can be done with xxd, Python, and pngcheck.
-
-1. Hex and ASCII: input space-separated byte pairs copied from your own hex
-   inspection. Run From Hex (Delimiter: Auto), then To Hex (Delimiter: Space).
-   The normalized bytes should match your input; use them to reason about
-   readable chunk types and binary fields.
-2. Format identification: load your repaired copy as raw file input and run
-   Magic. It should recognize PNG after the signature is valid.
-3. Checksum: input the candidate chunk type followed by its data as hex. Run
-   From Hex (Delimiter: Auto), then CRC Checksum (Algorithm: CRC-32). The
-   operation returns an eight-digit hexadecimal value. Compare it with the
-   stored checksum interpreted as a big-endian number.
+Use standard forensic tools such as file, xxd, strings, pngcheck, a hex
+editor, Python, or CyberChef. No paid software or internet connection is
+required. The hints are progressive; consult them in order if you need a
+nudge.
 
 SUBMISSION
-Submit the recovered flag in the format CHRISTCTF{...}.
+
+Submit the recovered message in the format CHRISTCTF{...} to the challenge
+service provided by your event organizer.
 
 EVIDENCE HANDLING
-Keep evidence.bin unchanged and work on a copy. Record the original hash,
-document every proposed change, and validate the recovered file before
-interpreting the imagery.
 
-TIERED HINTS
-Hints are included in hints/hint1.txt, hints/hint2.txt, and hints/hint3.txt.
-Open them in order; each reveals more about the investigation.
+Keep archive_07 unchanged. Record its original hash, work on a copy, and
+validate the reconstructed image before drawing conclusions. The survey
+markings are part of the recovered record; do not assume the shutdown
+report is complete.

@@ -1,4 +1,6 @@
 HINT 1
 
-Treat the extension as untrusted. Compare the opening bytes with known file
-signatures, and distinguish byte values from their printable ASCII view.
+The archive label is only a catalog name, not a file type. Compare the
+opening bytes with known signatures and look for structure beyond printable
+text. A plausible format should explain both the intact fields and the
+receiver's integrity warning.

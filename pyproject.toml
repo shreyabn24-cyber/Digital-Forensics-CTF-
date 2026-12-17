@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "christctf-room2"
-version = "2.0.0"
+version = "3.0.0"
 description = "Reproducible satellite-image forensics challenge with PNG reconstruction"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -17,6 +17,7 @@ test = ["pytest>=7.0"]
 
 [project.scripts]
 christctf-room2-build = "christctf_room2.build:main"
+christctf-room2-server = "christctf_room2.api:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

@@ -150,7 +150,7 @@ def test_build_separates_private_files_and_creates_verified_release(tmp_path: Pa
     assert (private_dir / "answer_key.md").is_relative_to(tmp_path)
     original_crc = check_source_header(first_original)
     damaged_crc = int.from_bytes(
-        (project / "challenge" / "evidence.bin").read_bytes()[IHDR_CRC_OFFSET:IHDR_CRC_OFFSET + 4],
+        (project / "challenge" / "archive_07").read_bytes()[IHDR_CRC_OFFSET:IHDR_CRC_OFFSET + 4],
         "big",
     )
     private_solution = (private_dir / "answer_key.md").read_text(encoding="utf-8")
@@ -163,8 +163,10 @@ def test_build_separates_private_files_and_creates_verified_release(tmp_path: Pa
         contents = {name: package.read(name) for name in package.namelist()}
     complete_test_flag = f"CHRISTCTF{{{TEST_SUFFIX}}}".encode()
     assert all(complete_test_flag not in data for data in contents.values())
-    assert b"CHRISTCTF{" not in contents["evidence.bin"]
-    assert TEST_SUFFIX.encode() not in contents["evidence.bin"]
+    assert b"CHRISTCTF{" not in contents["archive_07"]
+    assert TEST_SUFFIX.encode() not in contents["archive_07"]
+    assert "archive_07" in contents
+    assert not any(name.lower() in {"bin", "evidence", "challenge_files", "corrupted_files", "solutions"} for name in contents)
     assert all("original" not in name.lower() and "solution" not in name.lower() for name in contents)
     assert all("private" not in name.lower() for name in contents)
     assert not (project / "private").exists()
